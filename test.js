@@ -19,11 +19,15 @@ const { chromium } = require('playwright');
       if (act.type === 'choice') {
         // ラジオボタン・チェックボックス（Google/MS両対応）
         const choices = page.locator('input[type="radio"], input[type="checkbox"], [role="radio"], [role="checkbox"]');
+        const choiceCount = await choices.count();
+        console.log('見つかった選択肢の数:', choiceCount, '指定index:', act.index);
         await choices.nth(Number(act.index)).click();
         await page.waitForTimeout(800); // 分岐展開用待機
       } else if (act.type === 'text') {
         // 記述欄（Google/MS両対応）
         const inputs = page.locator('input[type="text"]:visible, textarea:visible');
+        const inputCount = await inputs.count();
+        console.log('見つかった入力欄の数:', inputCount, '指定index:', act.index);
         await inputs.nth(Number(act.index)).fill(act.value);
       } else if (act.type === 'wait') {
         await page.waitForTimeout(Number(act.ms || 1000));
