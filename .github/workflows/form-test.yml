@@ -1,42 +1,39 @@
-name: Microsoft Forms Test Runner
+name: Universal Form Runner
 
 on:
   workflow_dispatch:
     inputs:
       form_url:
-        description: 'テストするフォームのURL'
+        description: 'フォームURL'
         required: true
-        default: 'https://forms.cloud.microsoft/pages/responsepage.aspx?id=8BxEuoPhFECza7_Oc58OtZp2vqgrcAlPmidkFhGMFa1UQ0UyQTRYSVNVQ1JZRDNPMzdXR09GWlIwRi4u&route=shorturl'
       loop_count:
-        description: '送信回数（テスト用に少なめに設定）'
+        description: '送信回数'
         required: true
-        default: '3'
+        default: '1'
       delay_ms:
-        description: '送信間隔（ミリ秒）'
+        description: '間隔(ms)'
         required: true
         default: '2000'
+      actions_json:
+        description: '操作手順JSON'
+        required: true
+        default: '[]'
 
 jobs:
   run-test:
     runs-on: ubuntu-latest
     steps:
-      - name: リポジトリの取得
-        uses: actions/checkout@v4
-
-      - name: Node.jsのセットアップ
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: '20'
-
-      - name: Playwrightのインストール
-        run: |
+      - run: |
           npm init -y
           npm install playwright
           npx playwright install chromium --with-deps
-
-      - name: テストスクリプトの実行
-        env:
+      - env:
           FORM_URL: ${{ github.event.inputs.form_url }}
           LOOP_COUNT: ${{ github.event.inputs.loop_count }}
           DELAY_MS: ${{ github.event.inputs.delay_ms }}
+          ACTIONS_JSON: ${{ github.event.inputs.actions_json }}
         run: node test.js
