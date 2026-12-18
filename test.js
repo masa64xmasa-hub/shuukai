@@ -18,11 +18,11 @@ const { chromium } = require('playwright');
     await choices.nth(3).click();
 
     // 4〜12題目が画面に展開されるのを待機
-    await page.waitForTimeout(1000);
+    await page.waitForTimeout(1500);
 
-    // 11題目の記述欄に入力（全12題展開時の8番目の記述欄＝インデックス7）
+    // 11題目の記述欄に入力（0から数えて6番目＝nth(6)）
     const textInputs = page.locator('input[type="text"], textarea');
-    await textInputs.nth(7).fill('君が代/作曲者不明');
+    await textInputs.nth(6).fill('君が代/作曲者不明');
 
     // 送信ボタンをクリック
     await page.getByRole('button', { name: '送信' }).click();
