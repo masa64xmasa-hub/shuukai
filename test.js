@@ -24,11 +24,15 @@ const { chromium } = require('playwright');
         await choices.nth(Number(act.index)).click();
         await page.waitForTimeout(800); // 分岐展開用待機
       } else if (act.type === 'text') {
-        // 記述欄（Google/MS両対応）
-        const inputs = page.locator('input[type="text"]:visible, textarea:visible');
+        // 記述欄（ラジオ・チェックボックス・hidden以外のinputとtextareaを対象）
+        const inputs = page.locator('input:not([type="radio"]):not([type="checkbox"]):not([type="hidden"]), textarea');
         const inputCount = await inputs.count();
         console.log('見つかった入力欄の数:', inputCount, '指定index:', act.index);
-        await inputs.nth(Number(act.index)).fill(act.value);
+        if (inputCount > Number(act.index)) {
+          await inputs.nth(Number(act.index)).fill(act.value, { timeout: 10000 });
+        } else {
+          console.log('指定したindexの入力欄が見つかりませんでした');
+        }
       } else if (act.type === 'wait') {
         await page.waitForTimeout(Number(act.ms || 1000));
       }
