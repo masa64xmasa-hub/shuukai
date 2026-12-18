@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Universal Form Test Runner</title>
+  <style>
+    body { font-family: sans-serif; max-width: 600px; margin: 20px auto; padding: 0 15px; }
+    .tabs { display: flex; gap: 10px; margin-bottom: 15px; }
+    .tab { flex: 1; padding: 10px; border: 1px solid #ccc; background: #f4f4f4; cursor: pointer; text-align: center; border-radius: 6px; font-weight: bold; }
+    .tab.active { background: #0969da; color: white; border-color: #0969da; }
+    .field { margin-bottom: 12px; }
+    label { display: block; font-size: 13px; font-weight: bold; margin-bottom: 4px; }
+    input, select { width: 100%; padding: 8px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
+    .step { display: flex; gap: 6px; margin-bottom: 8px; align-items: center; }
+    button { padding: 10px 15px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+    .btn-add { background: #eee; width: 100%; margin-bottom: 15px; }
+    .btn-run { background: #2da44e; color: white; width: 100%; font-size: 16px; }
+    pre { background: #f6f8fa; padding: 10px; border-radius: 6px; font-size: 12px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h2>フォーム自動テストランナー</h2>
+
+  <div class="tabs">
+    <div class="tab active" id="tab-ms" onclick="switchTab('ms')">Microsoft Forms</div>
+    <div class="tab" id="tab-google" onclick="switchTab('google')">Google フォーム</div>
+  </div>
+
+  <div class="field">
+    <label>GitHub Personal Access Token（repo権限・初回のみ入力）</label>
+    <input id="token" type="password" placeholder="ghp_xxxxxxxxxxxx" />
+  </div>
+
+  <div class="field">
+    <label id="url-label">Microsoft Forms URL</label>
+    <input id="formUrl" placeholder="https://forms.cloud.microsoft/..." />
+  </div>
+
+  <div style="display:flex; gap:10px;">
+    <div class="field" style="flex:1;">
+      <label>送信回数</label>
+      <input id="count" type="number" value="1" min="1" max="50" />
+    </div>
+    <div class="field" style="flex:1;">
+      <label>待機間隔 (ms)</label>
+      <input id="delay" type="number" value="2000" min="500" />
+    </div>
+  </div>
+
+  <label>入力・操作ステップ（上から順番に実行）</label>
+  <div id="steps"></div>
+  <button class="btn-add" onclick="addStep()">＋ 操作ステップを追加</button>
+
+  <button class="btn-run" onclick="runWorkflow()">テストを実行する</button>
+  <pre id="status">待機中...</pre>
+
+  <script>
+    const OWNER = 'masa64xmasa-hub';
+    const REPO = 'shuukai';
+    const WORKFLOW = 'form-test.yml';
+
+    // トークンの自動復元
+    document.getElementById('token').value = localStorage.getItem('gh_token') || '';
+
+    function switchTab(type) {
+      document.getElementById('tab-ms').classList.toggle('active', type === 'ms');
+      document.getElementById('tab-google').classList.toggle('active', type === 'google');
+      document.getElementById('url-label').textContent = type === 'ms' ? 'Microsoft Forms URL' : 'Google フォーム URL';
+      document.getElementById('formUrl').placeholder = type === 'ms'
+        ? 'https://forms.cloud.microsoft/pages/responsepage.aspx?id=...'
+        : 'https://google.com';
+    }
+
+    function addStep(type = 'choice', index = 0, value = '') {
+      const div = document.createElement('div');
+      div.className = 'step';
+      div.innerHTML = `
+        <select class="s-type" style="width:32%">
+          <option value="choice" ${type==='choice'?'selected':''}>選択肢をクリック</option>
+          <option value="text" ${type==='text'?'selected':''}>テキスト入力</option>
+        </select>
+        <input class="s-index" type="number" value="${index}" min="0" placeholder="番号(0〜)" style="width:22%" title="0から数えた順番" />
+        <input class="s-value" type="text" value="${value}" placeholder="入力文字(テキスト時)" style="width:36%" />
+        <button onclick="this.parentElement.remove()" style="background:#ffebe9;color:#cf222e;padding:6px 10px;">×</button>
+      `;
+      document.getElementById('steps').appendChild(div);
+    }
+
+    // 初期ステップ例
+    addStep('choice', 3, '');
+    addStep('text', 6, '君が代/作曲者不明');
+
+    async function runWorkflow() {
+      const token = document.getElementById('token').value.trim();
+      const formUrl = document.getElementById('formUrl').value.trim();
+      const count = document.getElementById('count').value;
+      const delay = document.getElementById('delay').value;
+      const status = document.getElementById('status');
+
+      if (!token || !formUrl) {
+        status.textContent = 'エラー: トークンとフォームURLを入力してください。';
+        return;
+      }
+      localStorage.setItem('gh_token', token);
+
+      const actions = Array.from(document.querySelectorAll('.step')).map(el => ({
+        type: el.querySelector('.s-type').value,
+        index: Number(el.querySelector('.s-index').value),
+        value: el.querySelector('.s-value').value
+      }));
+
+      status.textContent = 'GitHub Actionsへ実行指示を送信中...';
+
+      const res = await fetch(`https://github.com{OWNER}/${REPO}/actions/workflows/${WORKFLOW}/dispatches`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Accept': 'application/vnd.github+json',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          ref: 'main',
+          inputs: {
+            form_url: formUrl,
+            loop_count: String(count),
+            delay_ms: String(delay),
+            actions_json: JSON.stringify(actions)
+          }
+        })
+      });
+
+      if (res.ok) {
+        status.textContent = '実行開始しました！GitHubの「Actions」タブで進行状況を確認できます。';
+      } else {
+        const err = await res.text();
+        status.textContent = `起動エラー (${res.status}):\n${err}`;
+      }
+    }
+  </script>
+</body>
+</html>
