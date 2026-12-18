@@ -20,12 +20,12 @@ const { chromium } = require('playwright');
     // 4〜12題目が展開されるのを待機
     await page.waitForTimeout(1500);
 
-    // 「回答を入力してください」のプレースホルダーを持つ記述欄のうち、一番最後（＝11題目）に入力
-    const textBoxes = page.getByPlaceholder('回答を入力してください');
+    // 記述欄のうち、一番最後（＝11題目）に入力（日本語・英語両対応）
+    const textBoxes = page.getByPlaceholder(/回答を入力してください|Enter your answer/);
     await textBoxes.last().fill('君が代/作曲者不明');
 
-    // 送信ボタンをクリック
-    await page.getByRole('button', { name: '送信' }).click();
+    // 送信ボタンをクリック（日本語・英語両対応）
+    await page.getByRole('button', { name: /送信|Submit/ }).click();
 
     await page.waitForTimeout(2000);
     console.log(`[${i}/${count}] 送信完了`);
