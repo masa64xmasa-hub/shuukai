@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <title>Google Form Test Runner</title>
+</head>
+<body>
+  <h1>Googleフォーム送信テスト</h1>
+
+  <label>Form ID:
+    <input id="formId" placeholder="1FAIpQLSe..." size="45" />
+  </label><br />
+
+  <label>Entry Map (JSON):
+    <input id="entries" value='{"entry.123456789":"テスト回答"}' size="45" />
+  </label><br />
+
+  <label>回数: <input id="count" type="number" value="3" min="1" max="50" /></label>
+  <label>間隔(ms): <input id="delay" type="number" value="1500" min="500" /></label><br />
+
+  <button id="run">送信開始</button>
+  <pre id="log"></pre>
+
+  <script>
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const log = (msg) => {
+      document.getElementById('log').textContent += msg + '\n';
+    };
+
+    document.getElementById('run').addEventListener('click', async () => {
+      const formId = document.getElementById('formId').value.trim();
+      const entries = JSON.parse(document.getElementById('entries').value);
+      const count = Number(document.getElementById('count').value);
+      const delay = Number(document.getElementById('delay').value);
+
+      const url = `https://google.com{formId}/formResponse`;
+
+      for (let i = 1; i <= count; i++) {
+        const body = new URLSearchParams();
+        for (const [key, val] of Object.entries(entries)) {
+          body.append(key, `${val} #${i}`);
+        }
+
+        try {
+          await fetch(url, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body,
+          });
+          log(`[${i}/${count}] 送信完了（no-corsのため成否はフォーム側で確認）`);
+        } catch (err) {
+          log(`[${i}/${count}] エラー: ${err.message}`);
+        }
+
+        if (i < count) await sleep(delay);
+      }
+    });
+  </script>
+</body>
+</html>
