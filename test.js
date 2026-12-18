@@ -4,28 +4,35 @@ const { chromium } = require('playwright');
   const url = process.env.FORM_URL;
   const count = Number(process.env.LOOP_COUNT || 1);
   const delay = Number(process.env.DELAY_MS || 2000);
+  // 画面から渡された操作リスト（JSON配列）
+  const actions = JSON.parse(process.env.ACTIONS_JSON || '[]');
 
   const browser = await chromium.launch();
   const page = await browser.newPage();
 
   for (let i = 1; i <= count; i++) {
-    console.log(`[${i}/${count}] フォームにアクセス中...`);
+    console.log(`[${i}/${count}] アクセス中: ${url}`);
     await page.goto(url, { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(3000);
 
-    // 3題目の4つ目を選択（0から数えて3番目）
-    const choices = page.locator('input[type="radio"]');
-    await choices.nth(3).click();
+    for (const act of actions) {
+      if (act.type === 'choice') {
+        // ラジオボタン・チェックボックス（Google/MS両対応）
+        const choices = page.locator('input[type="radio"], input[type="checkbox"], [role="radio"], [role="checkbox"]');
+        await choices.nth(Number(act.index)).click();
+        await page.waitForTimeout(800); // 分岐展開用待機
+      } else if (act.type === 'text') {
+        // 記述欄（Google/MS両対応）
+        const inputs = page.locator('input[type="text"]:visible, textarea:visible');
+        await inputs.nth(Number(act.index)).fill(act.value);
+      } else if (act.type === 'wait') {
+        await page.waitForTimeout(Number(act.ms || 1000));
+      }
+    }
 
-    // 4〜12題目が展開されるのを待機
-    await page.waitForTimeout(1500);
-
-    // 記述欄のうち、一番最後（＝11題目）に入力（日本語・英語両対応）
-    const textBoxes = page.getByPlaceholder(/回答を入力してください|Enter your answer/);
-    await textBoxes.last().fill('君が代/作曲者不明');
-
-    // 送信ボタンをクリック（日本語・英語両対応）
-    await page.getByRole('button', { name: /送信|Submit/ }).click();
+    // 送信ボタン（Google/MSの日英表記に対応）
+    const submitBtn = page.locator('[role="button"], button').filter({ hasText: /送信|Submit/ }).last();
+    await submitBtn.click();
 
     await page.waitForTimeout(2000);
     console.log(`[${i}/${count}] 送信完了`);
