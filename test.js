@@ -14,21 +14,15 @@ const { chromium } = require('playwright');
     await page.waitForTimeout(3000);
 
     // 3題目の4つ目を選択（0から数えて3番目）
-    const choices = page.locator('input[type="radio"], [role="radio"]');
+    const choices = page.locator('input[type="radio"]');
     await choices.nth(3).click();
 
     // 4〜12題目が展開されるのを待機
     await page.waitForTimeout(1500);
 
-    // 「11.」で始まる質問のすぐ後ろにある入力欄を直接指定して入力
-    const q11Input = page.locator('div:has-text("11.") >> xpath=following::input[1] | div:has-text("11.") >> xpath=following::textarea[1]').first();
-    // もし上記でヒットしない場合に備え、表示されている入力欄の最後から2番目・または最後を狙うフォールバック
-    const visibleInputs = page.locator('input:visible, textarea:visible').filter({ hasNot: page.locator('[type="radio"], [type="checkbox"]') });
-    
-    const inputCount = await visibleInputs.count();
-    console.log(`表示されている記述欄の数: ${inputCount}`);
-    // 全12題展開時は、11題目がページ内で一番最後の記述欄（12題目は選択式のため）
-    await visibleInputs.last().fill('君が代/作曲者不明');
+    // 「回答を入力してください」のプレースホルダーを持つ記述欄のうち、一番最後（＝11題目）に入力
+    const textBoxes = page.getByPlaceholder('回答を入力してください');
+    await textBoxes.last().fill('君が代/作曲者不明');
 
     // 送信ボタンをクリック
     await page.getByRole('button', { name: '送信' }).click();
