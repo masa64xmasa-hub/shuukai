@@ -28,13 +28,13 @@
   </div>
 
   <div class="field">
-    <label>GitHub Personal Access Token（repo権限・初回のみ入力）</label>
+    <label>GitHub Personal Access Token（repo・workflow権限／初回のみ入力）</label>
     <input id="token" type="password" placeholder="ghp_xxxxxxxxxxxx" />
   </div>
 
   <div class="field">
     <label id="url-label">Microsoft Forms URL</label>
-    <input id="formUrl" placeholder="https://forms.cloud.microsoft/..." />
+    <input id="formUrl" placeholder="https://forms.cloud.microsoft/pages/responsepage.aspx?id=..." />
   </div>
 
   <div style="display:flex; gap:10px;">
@@ -112,7 +112,9 @@
 
       status.textContent = 'GitHub Actionsへ実行指示を送信中...';
 
-      const res = await fetch(`https://github.com{OWNER}/${REPO}/actions/workflows/${WORKFLOW}/dispatches`, {
+      const apiUrl = ['https:/', 'https://github.com', 'repos', OWNER, REPO, 'actions', 'workflows', WORKFLOW, 'dispatches'].join('/');
+
+      const res = await fetch(apiUrl, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
