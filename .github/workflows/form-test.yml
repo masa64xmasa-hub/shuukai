@@ -1,0 +1,42 @@
+name: Microsoft Forms Test Runner
+
+on:
+  workflow_dispatch:
+    inputs:
+      form_url:
+        description: 'テストするフォームのURL'
+        required: true
+        default: 'https://forms.cloud.microsoft/pages/responsepage.aspx?id=8BxEuoPhFECza7_Oc58OtZp2vqgrcAlPmidkFhGMFa1UQ0UyQTRYSVNVQ1JZRDNPMzdXR09GWlIwRi4u&route=shorturl'
+      loop_count:
+        description: '送信回数（テスト用に少なめに設定）'
+        required: true
+        default: '3'
+      delay_ms:
+        description: '送信間隔（ミリ秒）'
+        required: true
+        default: '2000'
+
+jobs:
+  run-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: リポジトリの取得
+        uses: actions/checkout@v4
+
+      - name: Node.jsのセットアップ
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Playwrightのインストール
+        run: |
+          npm init -y
+          npm install playwright
+          npx playwright install chromium --with-deps
+
+      - name: テストスクリプトの実行
+        env:
+          FORM_URL: ${{ github.event.inputs.form_url }}
+          LOOP_COUNT: ${{ github.event.inputs.loop_count }}
+          DELAY_MS: ${{ github.event.inputs.delay_ms }}
+        run: node test.js
