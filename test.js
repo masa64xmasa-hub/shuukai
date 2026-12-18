@@ -1,7 +1,6 @@
 const { chromium } = require('playwright');
 
 (async () => {
-  // GitHub Actionsから受け取るパラメータ
   const url = process.env.FORM_URL;
   const count = Number(process.env.LOOP_COUNT || 1);
   const delay = Number(process.env.DELAY_MS || 2000);
@@ -13,18 +12,23 @@ const { chromium } = require('playwright');
     console.log(`[${i}/${count}] フォームにアクセス中...`);
     await page.goto(url, { waitUntil: 'networkidle' });
 
-    // --- ここからフォームの入力操作（質問構成に合わせて調整） ---
+    // 質問ブロックの一覧を取得（0番目が1題目、2番目が3題目、10番目が11題目）
+    const questions = page.getByRole('listitem');
 
-    // 例1: 1つ目のテキスト入力欄に入力する場合
-    // await page.locator('input[type="text"]').first().fill(`テスト回答 #${i}`);
+    // 3題目（インデックス2）：4個中4個目の選択肢をクリック（インデックス3）
+    // ※ラジオボタンとチェックボックスの両方に対応
+    const q3 = questions.nth(2);
+    await q3.locator('[role="radio"], [role="checkbox"]').nth(3).click();
 
-    // 例2: ラジオボタン（選択肢）をラベル名でクリックする場合
-    // await page.getByRole('radio', { name: '選択肢1' }).click();
+    // 11題目（インデックス10）：「君が代/作曲者不明」と入力
+    // ※1行テキストと複数行テキストの両方に対応
+    const q11 = questions.nth(10);
+    await q11.locator('input, textarea').first().fill('君が代/作曲者不明');
 
-    // 送信ボタンをクリック（「送信」または「Submit」）
+    // 送信ボタンをクリック
     await page.getByRole('button', { name: /送信|Submit/ }).click();
 
-    // 送信完了画面が出るまで少し待機
+    // 送信完了画面が出るまで待機
     await page.waitForTimeout(2000);
     console.log(`[${i}/${count}] 送信完了`);
 
